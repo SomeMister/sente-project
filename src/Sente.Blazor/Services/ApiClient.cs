@@ -56,6 +56,15 @@ public class ApiClient
         return await _http.GetByteArrayAsync($"api/wz-documents/export?ids={idParam}");
     }
 
+    public async Task<byte[]> ExportSettlementsAsync(IEnumerable<Guid> ids)
+    {
+        var idList = ids.ToList();
+        if (idList.Count == 0)
+            return [];
+        var idParam = string.Join(",", idList);
+        return await _http.GetByteArrayAsync($"api/finance/settlements/export?ids={idParam}");
+    }
+
     public Task<List<SettlementDto>?> GetSettlementsAsync() =>
         _http.GetFromJsonAsync<List<SettlementDto>>("api/finance/settlements");
 
