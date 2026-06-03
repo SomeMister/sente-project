@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Sente.Api/Sente.Api.csproj" />
+    <Project Path="src/Sente.Blazor/Sente.Blazor.csproj" />
+    <Project Path="src/Sente.Modules.Finance/Sente.Modules.Finance.csproj" />
+    <Project Path="src/Sente.Modules.Warehouse/Sente.Modules.Warehouse.csproj" />
+    <Project Path="src/Sente.SharedKernel/Sente.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Sente.Modules.Finance.Tests/Sente.Modules.Finance.Tests.csproj" />
+    <Project Path="tests/Sente.Modules.Warehouse.Tests/Sente.Modules.Warehouse.Tests.csproj" />
+  </Folder>
+</Solution>
