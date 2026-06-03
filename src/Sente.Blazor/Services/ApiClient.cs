@@ -17,26 +17,34 @@ public class ApiClient
     public Task<List<string>?> GetContractorEmailsAsync() =>
         _http.GetFromJsonAsync<List<string>>("api/wz-documents/contractors");
 
-    public async Task<Guid> CreateDocumentAsync(string contractorEmail)
+    public async Task<(Guid Id, string? Error)> CreateDocumentAsync(string contractorEmail)
     {
         var response = await _http.PostAsJsonAsync("api/wz-documents", new { contractorEmail });
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            var err = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+            return (Guid.Empty, err?.Error ?? "Failed to create document.");
+        }
         var result = await response.Content.ReadFromJsonAsync<CreateDocumentResponse>();
-        return result!.Id;
+        return (result!.Id, null);
     }
 
-    public async Task AddItemAsync(Guid documentId, string productName, decimal unitPrice, int quantity)
+    public async Task<(bool Success, string? Error)> AddItemAsync(Guid documentId, string productName, decimal unitPrice, int quantity)
     {
         var response = await _http.PostAsJsonAsync(
             $"api/wz-documents/{documentId}/items",
             new { productName, unitPrice, quantity });
-        response.EnsureSuccessStatusCode();
+        if (response.IsSuccessStatusCode) return (true, null);
+        var err = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+        return (false, err?.Error ?? "Failed to add item.");
     }
 
-    public async Task RemoveItemAsync(Guid documentId, Guid itemId)
+    public async Task<(bool Success, string? Error)> RemoveItemAsync(Guid documentId, Guid itemId)
     {
         var response = await _http.DeleteAsync($"api/wz-documents/{documentId}/items/{itemId}");
-        response.EnsureSuccessStatusCode();
+        if (response.IsSuccessStatusCode) return (true, null);
+        var err = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+        return (false, err?.Error ?? "Failed to remove item.");
     }
 
     public async Task<(bool Success, string? Error)> ApproveDocumentAsync(Guid documentId)

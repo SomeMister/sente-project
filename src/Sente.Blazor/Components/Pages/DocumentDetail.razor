@@ -106,7 +106,8 @@ else
     private async Task AddItem()
     {
         errorMessage = null;
-        await Api.AddItemAsync(Id, newProductName, newUnitPrice, newQuantity);
+        var (success, error) = await Api.AddItemAsync(Id, newProductName, newUnitPrice, newQuantity);
+        if (!success) { errorMessage = error; return; }
         document = await Api.GetDocumentAsync(Id);
         newProductName = "";
         newUnitPrice = 0;
@@ -115,7 +116,9 @@ else
 
     private async Task RemoveItem(Guid itemId)
     {
-        await Api.RemoveItemAsync(Id, itemId);
+        errorMessage = null;
+        var (success, error) = await Api.RemoveItemAsync(Id, itemId);
+        if (!success) { errorMessage = error; return; }
         document = await Api.GetDocumentAsync(Id);
     }
 
