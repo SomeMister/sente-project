@@ -1,0 +1,114 @@
+@page "/documents"
+@rendermode InteractiveServer
+@inject ApiClient Api
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@using Sente.Blazor.Services
+
+<h2>WZ Documents</h2>
+
+<div class="mb-3 d-flex gap-2">
+    <button class="btn btn-primary" @onclick="CreateNew">+ New Document</button>
+    <button class="btn btn-success" @onclick="ExportSelected"
+            disabled="@(!selectedIds.Any())">
+        Export Excel (@selectedIds.Count)
+    </button>
+</div>
+
+@if (documents is null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                <th></th>
+                <th>Number</th>
+                <th>Date</th>
+                <th>Contractor Email</th>
+                <th>Status</th>
+                <th>Total Amount</th>
+                <th>Items</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var doc in documents)
+            {
+                <tr>
+                    <td>
+                        <input type="checkbox" checked="@selectedIds.Contains(doc.Id)"
+                               @onchange="e => ToggleSelect(doc.Id, (bool)e.Value!)" />
+                    </td>
+                    <td>@doc.Number</td>
+                    <td>@doc.IssueDate.ToString("yyyy-MM-dd")</td>
+                    <td>@doc.ContractorEmail</td>
+                    <td>
+                        <span class="badge @(doc.Status == "Approved" ? "bg-success" : "bg-warning text-dark")">
+                            @doc.Status
+                        </span>
+                    </td>
+                    <td>@doc.TotalAmount.ToString("N2")</td>
+                    <td>@doc.ItemsList.Count</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary"
+                                @onclick='() => Nav.NavigateTo($"/documents/{doc.Id}")'>
+                            Open
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<NewDocumentModal Visible="showModal"
+                  Emails="contractorEmails"
+                  OnConfirm="HandleModalConfirm"
+                  OnCancel="HandleModalCancel" />
+
+@code {
+    private List<WzDocumentDto>? documents;
+    private HashSet<Guid> selectedIds = new();
+    private bool showModal = false;
+    private List<string> contractorEmails = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        documents = await Api.GetDocumentsAsync();
+        contractorEmails = await Api.GetContractorEmailsAsync() ?? [];
+    }
+
+    private void CreateNew()
+    {
+        showModal = true;
+    }
+
+    private async Task HandleModalConfirm(string email)
+    {
+        showModal = false;
+        var id = await Api.CreateDocumentAsync(email);
+        Nav.NavigateTo($"/documents/{id}");
+    }
+
+    private void HandleModalCancel()
+    {
+        showModal = false;
+    }
+
+    private void ToggleSelect(Guid id, bool selected)
+    {
+        if (selected) selectedIds.Add(id);
+        else selectedIds.Remove(id);
+    }
+
+    private async Task ExportSelected()
+    {
+        var bytes = await Api.ExportDocumentsAsync(selectedIds);
+        var base64 = Convert.ToBase64String(bytes);
+        await JS.InvokeVoidAsync("downloadFile", "wz-documents.xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", base64);
+    }
+}
