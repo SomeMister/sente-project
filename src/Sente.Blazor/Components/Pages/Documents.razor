@@ -1,0 +1,149 @@
+@page "/documents"
+@rendermode InteractiveServer
+@inject ApiClient Api
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@using Sente.Blazor.Services
+
+<h2>WZ Documents</h2>
+
+<div class="mb-3 d-flex gap-2">
+    <button class="btn btn-primary" @onclick="CreateNew">+ New Document</button>
+    <button class="btn btn-success" @onclick="ExportSelected"
+            disabled="@(!selectedIds.Any())">
+        Export Excel (@selectedIds.Count)
+    </button>
+</div>
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+@if (documents is null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                <th></th>
+                <th @onclick='() => SortBy("Number")' style="cursor:pointer">Number @SortIcon("Number")</th>
+                <th @onclick='() => SortBy("Date")' style="cursor:pointer">Date @SortIcon("Date")</th>
+                <th @onclick='() => SortBy("ContractorEmail")' style="cursor:pointer">Contractor Email @SortIcon("ContractorEmail")</th>
+                <th @onclick='() => SortBy("Status")' style="cursor:pointer">Status @SortIcon("Status")</th>
+                <th @onclick='() => SortBy("TotalAmount")' style="cursor:pointer">Total Amount @SortIcon("TotalAmount")</th>
+                <th @onclick='() => SortBy("Items")' style="cursor:pointer">Items @SortIcon("Items")</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var doc in SortedDocuments)
+            {
+                <tr>
+                    <td>
+                        <input type="checkbox" checked="@selectedIds.Contains(doc.Id)"
+                               @onchange="e => ToggleSelect(doc.Id, (bool)e.Value!)" />
+                    </td>
+                    <td>@doc.Number</td>
+                    <td>@doc.IssueDate.ToString("yyyy-MM-dd")</td>
+                    <td>@doc.ContractorEmail</td>
+                    <td>
+                        <span class="badge @(doc.Status == "Approved" ? "bg-success" : "bg-warning text-dark")">
+                            @doc.Status
+                        </span>
+                    </td>
+                    <td>@doc.TotalAmount.ToString("N2")</td>
+                    <td>@doc.ItemsList.Count</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary"
+                                @onclick='() => Nav.NavigateTo($"/documents/{doc.Id}")'>
+                            Open
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<NewDocumentModal Visible="showModal"
+                  Emails="contractorEmails"
+                  OnConfirm="HandleModalConfirm"
+                  OnCancel="HandleModalCancel" />
+
+@code {
+    private List<WzDocumentDto>? documents;
+    private HashSet<Guid> selectedIds = new();
+    private bool showModal = false;
+    private string? errorMessage;
+    private List<string> contractorEmails = [];
+    private string sortColumn = "Number";
+    private bool sortAscending = true;
+
+    private IEnumerable<WzDocumentDto> SortedDocuments => sortColumn switch
+    {
+        "Number"          => sortAscending ? documents!.OrderBy(d => d.Number)           : documents!.OrderByDescending(d => d.Number),
+        "Date"            => sortAscending ? documents!.OrderBy(d => d.IssueDate)         : documents!.OrderByDescending(d => d.IssueDate),
+        "ContractorEmail" => sortAscending ? documents!.OrderBy(d => d.ContractorEmail)   : documents!.OrderByDescending(d => d.ContractorEmail),
+        "Status"          => sortAscending ? documents!.OrderBy(d => d.Status)            : documents!.OrderByDescending(d => d.Status),
+        "TotalAmount"     => sortAscending ? documents!.OrderBy(d => d.TotalAmount)       : documents!.OrderByDescending(d => d.TotalAmount),
+        "Items"           => sortAscending ? documents!.OrderBy(d => d.ItemsList.Count)   : documents!.OrderByDescending(d => d.ItemsList.Count),
+        _                 => documents!
+    };
+
+    private void SortBy(string column)
+    {
+        if (sortColumn == column) sortAscending = !sortAscending;
+        else { sortColumn = column; sortAscending = true; }
+    }
+
+    private string SortIcon(string column) => sortColumn == column ? (sortAscending ? " ▲" : " ▼") : "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        documents = await Api.GetDocumentsAsync();
+        contractorEmails = await Api.GetContractorEmailsAsync() ?? [];
+    }
+
+    private void CreateNew()
+    {
+        showModal = true;
+    }
+
+    private async Task HandleModalConfirm(string email)
+    {
+        showModal = false;
+        var (id, error) = await Api.CreateDocumentAsync(email);
+        if (error is not null) { errorMessage = error; return; }
+        Nav.NavigateTo($"/documents/{id}");
+    }
+
+    private void HandleModalCancel()
+    {
+        showModal = false;
+    }
+
+    private void ToggleSelect(Guid id, bool selected)
+    {
+        if (selected) selectedIds.Add(id);
+        else selectedIds.Remove(id);
+    }
+
+    private async Task ExportSelected()
+    {
+        errorMessage = null;
+        try
+        {
+            var bytes = await Api.ExportDocumentsAsync(selectedIds);
+            var base64 = Convert.ToBase64String(bytes);
+            await JS.InvokeVoidAsync("downloadFile", "wz-documents.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", base64);
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Export failed ({(int?)ex.StatusCode ?? 0}).";
+        }
+    }
+}

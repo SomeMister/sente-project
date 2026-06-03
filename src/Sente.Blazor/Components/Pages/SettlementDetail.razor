@@ -1,0 +1,61 @@
+@page "/settlements/{Id:guid}"
+@rendermode InteractiveServer
+@inject ApiClient Api
+
+<h2>Settlement Detail</h2>
+
+@if (settlement is null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="card mb-4">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">WZ Document</dt><dd class="col-sm-9">@settlement.WzDocumentNumber</dd>
+                <dt class="col-sm-3">Contractor</dt><dd class="col-sm-9">@settlement.ContractorEmail</dd>
+                <dt class="col-sm-3">Amount</dt><dd class="col-sm-9">@settlement.Amount.ToString("N2")</dd>
+                <dt class="col-sm-3">Status</dt>
+                <dd class="col-sm-9">
+                    <span class="badge @(settlement.Status == "Paid" ? "bg-success" : "bg-danger")">
+                        @settlement.Status
+                    </span>
+                </dd>
+                <dt class="col-sm-3">Created</dt><dd class="col-sm-9">@settlement.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+            </dl>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+
+    @if (settlement.Status == "Unpaid")
+    {
+        <button class="btn btn-success" @onclick="MarkAsPaid">Mark as Paid</button>
+    }
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private SettlementDto? settlement;
+    private string? errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        settlement = await Api.GetSettlementAsync(Id);
+    }
+
+    private async Task MarkAsPaid()
+    {
+        errorMessage = null;
+        var (success, error) = await Api.PaySettlementAsync(Id);
+        if (success)
+            settlement = await Api.GetSettlementAsync(Id);
+        else
+            errorMessage = error;
+    }
+}

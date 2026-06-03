@@ -1,0 +1,44 @@
+@page "/settings"
+@rendermode InteractiveServer
+@inject ApiClient Api
+
+<h2>Settings</h2>
+
+@if (settings is null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="card" style="max-width: 400px;">
+        <div class="card-body">
+            <label class="form-label">Credit Limit</label>
+            <div class="input-group">
+                <input type="number" class="form-control" @bind="creditLimit" step="100" />
+                <button class="btn btn-primary" @onclick="Save">Save</button>
+            </div>
+            @if (saved)
+            {
+                <div class="text-success mt-2">Saved.</div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private AppSettingsDto? settings;
+    private decimal creditLimit;
+    private bool saved;
+
+    protected override async Task OnInitializedAsync()
+    {
+        settings = await Api.GetSettingsAsync();
+        if (settings is not null) creditLimit = settings.CreditLimit;
+    }
+
+    private async Task Save()
+    {
+        await Api.UpdateCreditLimitAsync(creditLimit);
+        saved = true;
+    }
+}

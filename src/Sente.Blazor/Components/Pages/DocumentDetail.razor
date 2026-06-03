@@ -1,0 +1,134 @@
+@page "/documents/{Id:guid}"
+@rendermode InteractiveServer
+@inject ApiClient Api
+@inject NavigationManager Nav
+@using Sente.Blazor.Services
+
+<h2>Document @document?.Number</h2>
+
+@if (document is null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="card mb-4">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Number</dt><dd class="col-sm-9">@document.Number</dd>
+                <dt class="col-sm-3">Issue Date</dt><dd class="col-sm-9">@document.IssueDate.ToString("yyyy-MM-dd")</dd>
+                <dt class="col-sm-3">Contractor</dt><dd class="col-sm-9">@document.ContractorEmail</dd>
+                <dt class="col-sm-3">Status</dt>
+                <dd class="col-sm-9">
+                    <span class="badge @(document.Status == "Approved" ? "bg-success" : "bg-warning text-dark")">
+                        @document.Status
+                    </span>
+                </dd>
+                <dt class="col-sm-3">Total</dt><dd class="col-sm-9">@document.TotalAmount.ToString("N2")</dd>
+            </dl>
+        </div>
+    </div>
+
+    @if (document.Status == "Draft")
+    {
+        <h5>Add Item</h5>
+        <div class="row g-2 mb-3">
+            <div class="col-md-4">
+                <label class="form-label">Product name</label>
+                <input class="form-control" placeholder="Product name" @bind="newProductName" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Unit price</label>
+                <input type="number" class="form-control" placeholder="0.00" @bind="newUnitPrice" step="0.01" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Quantity</label>
+                <input type="number" class="form-control" placeholder="1" @bind="newQuantity" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button class="btn btn-primary w-100" @onclick="AddItem">Add</button>
+            </div>
+        </div>
+    }
+
+    <h5>Items</h5>
+    <table class="table table-sm">
+        <thead><tr><th>Product</th><th>Unit Price</th><th>Qty</th><th>Total</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var item in document.ItemsList)
+            {
+                <tr>
+                    <td>@item.ProductName</td>
+                    <td>@item.UnitPrice.ToString("N4")</td>
+                    <td>@item.Quantity</td>
+                    <td>@((item.UnitPrice * item.Quantity).ToString("N2"))</td>
+                    <td>
+                        @if (document.Status == "Draft")
+                        {
+                            <button class="btn btn-sm btn-outline-danger"
+                                    @onclick="() => RemoveItem(item.Id)">
+                                Remove
+                            </button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (document.Status == "Draft")
+    {
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger mt-2">@errorMessage</div>
+        }
+        <button class="btn btn-success mt-2" @onclick="Approve"
+                disabled="@(!document.ItemsList.Any())">
+            Approve Document
+        </button>
+    }
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private WzDocumentDto? document;
+    private string newProductName = "";
+    private decimal newUnitPrice;
+    private int newQuantity = 1;
+    private string? errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        document = await Api.GetDocumentAsync(Id);
+    }
+
+    private async Task AddItem()
+    {
+        errorMessage = null;
+        var (success, error) = await Api.AddItemAsync(Id, newProductName, newUnitPrice, newQuantity);
+        if (!success) { errorMessage = error; return; }
+        document = await Api.GetDocumentAsync(Id);
+        newProductName = "";
+        newUnitPrice = 0;
+        newQuantity = 1;
+    }
+
+    private async Task RemoveItem(Guid itemId)
+    {
+        errorMessage = null;
+        var (success, error) = await Api.RemoveItemAsync(Id, itemId);
+        if (!success) { errorMessage = error; return; }
+        document = await Api.GetDocumentAsync(Id);
+    }
+
+    private async Task Approve()
+    {
+        errorMessage = null;
+        var (success, error) = await Api.ApproveDocumentAsync(Id);
+        if (success)
+            document = await Api.GetDocumentAsync(Id);
+        else
+            errorMessage = error;
+    }
+}

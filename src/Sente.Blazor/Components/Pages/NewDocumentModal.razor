@@ -1,0 +1,101 @@
+@if (Visible)
+{
+    <div class="modal-backdrop fade show" @onclick="HandleCancel"></div>
+    <div class="modal fade show d-block" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">New Document</h5>
+                    <button type="button" class="btn-close" @onclick="HandleCancel"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label fw-semibold">Contractor Email</label>
+                    <div style="position: relative;">
+                        <input class="form-control"
+                               value="@emailInput"
+                               @oninput="HandleInput"
+                               @onfocus="HandleFocus"
+                               placeholder="Enter or select email..." />
+                        @if (showDropdown && filteredEmails.Any())
+                        {
+                            <div class="list-group shadow-sm"
+                                 style="position: absolute; top: 100%; left: 0; right: 0; z-index: 1060; max-height: 200px; overflow-y: auto;">
+                                @foreach (var email in filteredEmails)
+                                {
+                                    <button type="button"
+                                            class="list-group-item list-group-item-action"
+                                            @onclick="() => SelectEmail(email)">
+                                        @email
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="HandleCancel">Cancel</button>
+                    <button type="button" class="btn btn-primary"
+                            disabled="@string.IsNullOrWhiteSpace(emailInput)"
+                            @onclick="HandleConfirm">
+                        Create
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public List<string> Emails { get; set; } = [];
+    [Parameter] public EventCallback<string> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private string emailInput = "";
+    private bool showDropdown = false;
+
+    private IEnumerable<string> filteredEmails => Emails
+        .Where(e => e.Contains(emailInput, StringComparison.OrdinalIgnoreCase))
+        .Take(10);
+
+    protected override void OnParametersSet()
+    {
+        if (!Visible)
+        {
+            emailInput = "";
+            showDropdown = false;
+        }
+    }
+
+    private void HandleInput(ChangeEventArgs e)
+    {
+        emailInput = e.Value?.ToString() ?? "";
+        showDropdown = true;
+    }
+
+    private void HandleFocus()
+    {
+        showDropdown = true;
+    }
+
+    private void SelectEmail(string email)
+    {
+        emailInput = email;
+        showDropdown = false;
+    }
+
+    private async Task HandleConfirm()
+    {
+        if (string.IsNullOrWhiteSpace(emailInput)) return;
+        showDropdown = false;
+        await OnConfirm.InvokeAsync(emailInput);
+        emailInput = "";
+    }
+
+    private async Task HandleCancel()
+    {
+        showDropdown = false;
+        emailInput = "";
+        await OnCancel.InvokeAsync();
+    }
+}

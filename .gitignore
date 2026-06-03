@@ -1,2 +1,31 @@
 .claude/
 CLAUDE.md
+
+# .NET build artifacts
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Local SQLite databases
+*.db
+*.db-shm
+*.db-wal
+
+# Run logs
+blazor_error.txt
+blazor_output.txt
+run_error.txt
+run_output.txt
+
+# Test results
+TestResults/
+
+# Codegraph index
+.codegraph/
+
+# Local dev config (may contain secrets)
+appsettings.Development.json

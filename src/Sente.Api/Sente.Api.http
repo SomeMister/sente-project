@@ -1,0 +1,6 @@
+@Sente.Api_HostAddress = http://localhost:5299
+
+GET {{Sente.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
