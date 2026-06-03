@@ -10,13 +10,6 @@
 }
 else
 {
-    @if (creditLimitExceeded)
-    {
-        <div class="alert alert-warning">
-            <strong>Warning:</strong> This contractor's unpaid settlements have exceeded the credit limit (@creditLimit.ToString("N2")).
-        </div>
-    }
-
     <div class="card mb-4">
         <div class="card-body">
             <dl class="row mb-0">
@@ -49,20 +42,11 @@ else
     [Parameter] public Guid Id { get; set; }
 
     private SettlementDto? settlement;
-    private bool creditLimitExceeded;
-    private decimal creditLimit;
     private string? errorMessage;
 
     protected override async Task OnParametersSetAsync()
     {
         settlement = await Api.GetSettlementAsync(Id);
-        var settings = await Api.GetSettingsAsync();
-
-        if (settlement is not null && settings is not null)
-        {
-            creditLimit = settings.CreditLimit;
-            creditLimitExceeded = settlement.Amount > settings.CreditLimit;
-        }
     }
 
     private async Task MarkAsPaid()
