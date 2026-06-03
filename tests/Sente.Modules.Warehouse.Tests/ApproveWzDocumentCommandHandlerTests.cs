@@ -1,6 +1,7 @@
 using FluentAssertions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Sente.Modules.Warehouse.Application;
 using Sente.Modules.Warehouse.Application.Commands;
 using Sente.Modules.Warehouse.Domain;
@@ -14,6 +15,7 @@ public class ApproveWzDocumentCommandHandlerTests
     {
         var options = new DbContextOptionsBuilder<TestWarehouseDbContext>()
             .UseInMemoryDatabase(dbName)
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .Options;
         return new TestWarehouseDbContext(options);
     }
