@@ -13,6 +13,11 @@
     </button>
 </div>
 
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
 @if (settlements is null)
 {
     <p>Loading...</p>
@@ -63,6 +68,7 @@ else
 @code {
     private List<SettlementDto>? settlements;
     private HashSet<Guid> selectedIds = new();
+    private string? errorMessage;
     private string sortColumn = "Created";
     private bool sortAscending = false;
 
@@ -97,9 +103,17 @@ else
 
     private async Task ExportSelected()
     {
-        var bytes = await Api.ExportSettlementsAsync(selectedIds);
-        var base64 = Convert.ToBase64String(bytes);
-        await JS.InvokeVoidAsync("downloadFile", "settlements.xlsx",
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", base64);
+        errorMessage = null;
+        try
+        {
+            var bytes = await Api.ExportSettlementsAsync(selectedIds);
+            var base64 = Convert.ToBase64String(bytes);
+            await JS.InvokeVoidAsync("downloadFile", "settlements.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", base64);
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Export failed ({(int?)ex.StatusCode ?? 0}).";
+        }
     }
 }

@@ -1,5 +1,6 @@
 using ClosedXML.Excel;
 using MediatR;
+using Microsoft.Data.Sqlite;
 using Sente.Modules.Warehouse.Application;
 using Sente.Modules.Warehouse.Application.Commands;
 using Sente.Modules.Warehouse.Application.Queries;
@@ -77,6 +78,10 @@ public static class WarehouseEndpoints
             catch (InvalidOperationException ex)
             {
                 return Results.UnprocessableEntity(new { error = ex.Message });
+            }
+            catch (SqliteException)
+            {
+                return Results.Conflict(new { error = "Document is already being processed. Please retry." });
             }
         });
 
