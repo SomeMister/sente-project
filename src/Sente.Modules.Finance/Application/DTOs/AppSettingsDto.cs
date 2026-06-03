@@ -1,3 +1,3 @@
 namespace Sente.Modules.Finance.Application.DTOs;
 
-public record AppSettingsDto(Guid Id, decimal CreditLimit);
+public record AppSettingsDto(decimal CreditLimit);

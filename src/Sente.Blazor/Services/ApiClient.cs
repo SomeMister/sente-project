@@ -85,6 +85,6 @@ public record WzDocumentDto(Guid Id, string Number, DateOnly IssueDate, string C
     string Status, decimal TotalAmount, List<WzLineItemDto> ItemsList);
 public record SettlementDto(Guid Id, string ContractorEmail, decimal Amount, string Status,
     Guid WzDocumentId, string WzDocumentNumber, DateTime CreatedAt);
-public record AppSettingsDto(Guid Id, decimal CreditLimit);
+public record AppSettingsDto(decimal CreditLimit);
 public record CreateDocumentResponse(Guid Id);
 public record ErrorResponse(string Error);

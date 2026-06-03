@@ -15,6 +15,6 @@ public class GetAppSettingsQueryHandler : IRequestHandler<GetAppSettingsQuery, A
     public async Task<AppSettingsDto> Handle(GetAppSettingsQuery request, CancellationToken ct)
     {
         var s = await _db.AppSettings.FirstAsync(ct);
-        return new AppSettingsDto(s.Id, s.CreditLimit);
+        return new AppSettingsDto(s.CreditLimit);
     }
 }

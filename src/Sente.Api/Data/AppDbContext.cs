@@ -13,7 +13,6 @@ public class AppDbContext : DbContext, IWarehouseDbContext, IFinanceDbContext
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
     public DbSet<WzDocument> WzDocuments => Set<WzDocument>();
-    public DbSet<WzLineItem> WzLineItems => Set<WzLineItem>();
     public DbSet<Settlement> Settlements => Set<Settlement>();
     public DbSet<AppSettings> AppSettings => Set<AppSettings>();
 
