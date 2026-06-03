@@ -25,17 +25,17 @@ else
         <thead>
             <tr>
                 <th></th>
-                <th>Number</th>
-                <th>Date</th>
-                <th>Contractor Email</th>
-                <th>Status</th>
-                <th>Total Amount</th>
-                <th>Items</th>
+                <th @onclick='() => SortBy("Number")' style="cursor:pointer">Number @SortIcon("Number")</th>
+                <th @onclick='() => SortBy("Date")' style="cursor:pointer">Date @SortIcon("Date")</th>
+                <th @onclick='() => SortBy("ContractorEmail")' style="cursor:pointer">Contractor Email @SortIcon("ContractorEmail")</th>
+                <th @onclick='() => SortBy("Status")' style="cursor:pointer">Status @SortIcon("Status")</th>
+                <th @onclick='() => SortBy("TotalAmount")' style="cursor:pointer">Total Amount @SortIcon("TotalAmount")</th>
+                <th @onclick='() => SortBy("Items")' style="cursor:pointer">Items @SortIcon("Items")</th>
                 <th></th>
             </tr>
         </thead>
         <tbody>
-            @foreach (var doc in documents)
+            @foreach (var doc in SortedDocuments)
             {
                 <tr>
                     <td>
@@ -74,6 +74,27 @@ else
     private HashSet<Guid> selectedIds = new();
     private bool showModal = false;
     private List<string> contractorEmails = [];
+    private string sortColumn = "Number";
+    private bool sortAscending = true;
+
+    private IEnumerable<WzDocumentDto> SortedDocuments => sortColumn switch
+    {
+        "Number"          => sortAscending ? documents!.OrderBy(d => d.Number)           : documents!.OrderByDescending(d => d.Number),
+        "Date"            => sortAscending ? documents!.OrderBy(d => d.IssueDate)         : documents!.OrderByDescending(d => d.IssueDate),
+        "ContractorEmail" => sortAscending ? documents!.OrderBy(d => d.ContractorEmail)   : documents!.OrderByDescending(d => d.ContractorEmail),
+        "Status"          => sortAscending ? documents!.OrderBy(d => d.Status)            : documents!.OrderByDescending(d => d.Status),
+        "TotalAmount"     => sortAscending ? documents!.OrderBy(d => d.TotalAmount)       : documents!.OrderByDescending(d => d.TotalAmount),
+        "Items"           => sortAscending ? documents!.OrderBy(d => d.ItemsList.Count)   : documents!.OrderByDescending(d => d.ItemsList.Count),
+        _                 => documents!
+    };
+
+    private void SortBy(string column)
+    {
+        if (sortColumn == column) sortAscending = !sortAscending;
+        else { sortColumn = column; sortAscending = true; }
+    }
+
+    private string SortIcon(string column) => sortColumn == column ? (sortAscending ? " ▲" : " ▼") : "";
 
     protected override async Task OnInitializedAsync()
     {
